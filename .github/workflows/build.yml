@@ -7,6 +7,7 @@ on:
       - "AdvancedSMP_1.5.0_MOTD_Logs.zip"
       - ".github/workflows/build.yml"
       - "patches/AdvancedSMP/MotdGuard.java"
+      - "patches/AdvancedSMP/reload-command.patch"
 
 jobs:
   build:
@@ -69,7 +70,58 @@ jobs:
           )
           config_path.write_text(config)
           PY
-          echo "Patched MOTD colour handling and set plugin version to 1.6.0."
+          python3 - "$PROJECT_DIR/src/main/java/dev/example/advanceditems/AdvItemsCommand.java" "$PROJECT_DIR/src/main/java/dev/example/advanceditems/ResourcePackManager.java" "$PROJECT_DIR/src/main/resources/plugin.yml" <<'PY'
+          import sys
+          from pathlib import Path
+          command_path, pack_path, plugin_path = map(Path, sys.argv[1:])
+          command = command_path.read_text()
+          old = '''        if (args.length >= 1 && args[0].equalsIgnoreCase("give")) {'''
+          new = '''        if (args.length == 1 && (args[0].equalsIgnoreCase("reload") || args[0].equalsIgnoreCase("reloadconfig"))) {
+              plugin.reloadConfig();
+              plugin.pack().reload();
+              plugin.logs().record("CONFIG", sender.getName(), "Reloaded config.yml");
+              sender.sendMessage(Component.text("AdvancedItems config.yml reloaded.", AdvancedItem.GOLD));
+              return true;
+          }
+          if (args.length >= 1 && args[0].equalsIgnoreCase("give")) {'''
+          if old not in command:
+              raise SystemExit("Could not find AdvItemsCommand insertion point.")
+          command = command.replace(old, new, 1)
+          command = command.replace('"Usage: /advitems give <item> <player> | enchant <name> <level> | ranksync | setupranks | packinfo | regive | pausemenu"',
+                                  '"Usage: /advitems reload | give <item> <player> | enchant <name> <level> | ranksync | setupranks | packinfo | regive | pausemenu"')
+          command = command.replace('List.of("give", "regive", "enchant", "ranksync", "setupranks", "packinfo", "pausemenu")',
+                                    'List.of("reload", "give", "regive", "enchant", "ranksync", "setupranks", "packinfo", "pausemenu")')
+          command_path.write_text(command)
+          pack = pack_path.read_text()
+          point = '''    public boolean ready() {'''
+          reload_method = '''    /** Reload resource-pack settings after config.yml changes. */
+          public void reload() {
+              stop();
+              packBytes = null;
+              url = null;
+              hash = null;
+              packId = null;
+              loaded.clear();
+              setup();
+              if (ready()) {
+                  for (Player player : Bukkit.getOnlinePlayers()) {
+                      send(player);
+                  }
+              }
+          }
+
+          public boolean ready() {'''
+          if point not in pack:
+              raise SystemExit("Could not find ResourcePackManager insertion point.")
+          pack = pack.replace(point, reload_method, 1)
+          pack_path.write_text(pack)
+          plugin = plugin_path.read_text().replace(
+              'usage: /advitems give|regive|enchant|ranksync|setupranks|packinfo|pausemenu',
+              'usage: /advitems reload|give|regive|enchant|ranksync|setupranks|packinfo|pausemenu'
+          )
+          plugin_path.write_text(plugin)
+          PY
+          echo "Patched MOTD colour handling, config reload, and plugin version 1.6.0."
 
       - name: Upload extracted source snapshot
         uses: actions/upload-artifact@v4
