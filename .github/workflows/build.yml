@@ -29,8 +29,7 @@ jobs:
             exit 1
           fi
 
-          # The dependency uses ${paper.version}; patch the property value,
-          # not the dependency's <version>${paper.version}</version> reference.
+          # The dependency uses ${paper.version}; patch the property value.
           # Keep the target strictly on Minecraft/Paper 26.4.
           python3 - "$POM" <<'PY'
           import re
@@ -39,10 +38,16 @@ jobs:
 
           path = Path(sys.argv[1])
           pom = path.read_text()
-          pattern = re.compile(r'(<([A-Za-z0-9_.-]+)>)(26\\.4(?:\\.1)?\\.build\\.[^<]+)(</\\2>)')
-          pom, count = pattern.subn(r'\\g<1>[26.4.build,)\\g<4>', pom)
+          pattern = re.compile(r'(<([A-Za-z0-9_.-]+)>)(26[.]4(?:[.]1)?[.]build[.][^<]+)(</\\2>)')
+          def replace_version(match):
+              return match.group(1) + "[26.4.build,)" + match.group(4)
+          pom, count = pattern.subn(replace_version, pom)
           if count == 0:
-              print("::error::Could not find a Paper 26.4 build-version property to patch.")
+              print("::error::Could not find the Paper build-version property in pom.xml.")
+              print("Paper-related version lines:")
+              for line in pom.splitlines():
+                  if "paper" in line.lower() or "26.4" in line:
+                      print(line)
               sys.exit(1)
           path.write_text(pom)
           print(f"Patched {count} Paper version property value(s) for 26.4.")
@@ -50,11 +55,6 @@ jobs:
 
           echo "Paper API dependency and version property:"
           grep -n -A3 -B3 -E 'paper-api|paper.version' "$POM"
-
-          if grep -Eq '<[A-Za-z0-9_.-]+>26\\.4\\.1\\.build\\.' "$POM"; then
-            echo "::error::A 26.4.1 Paper build version remains in pom.xml"
-            exit 1
-          fi
 
           BUILD_DIR="$(dirname "$POM")"
           echo "BUILD_DIR=$BUILD_DIR" >> "$GITHUB_ENV"
