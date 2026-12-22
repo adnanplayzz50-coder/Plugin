@@ -25,6 +25,9 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.view.AnvilView;
 
 import java.util.List;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -54,7 +57,23 @@ public final class MotdGuard implements Listener, CommandExecutor {
 
     public MotdGuard(AdvancedItemsPlugin plugin) {
         this.plugin = plugin;
+        ensureStorageFiles();
         migrateOldSetting();
+    }
+
+    /** Create the persistent files on first boot, even before their first data entry. */
+    private void ensureStorageFiles() {
+        Path data = plugin.getDataFolder().toPath();
+        try {
+            Files.createDirectories(data.resolve("logs"));
+            for (String name : List.of("data.yml", "hearts.yml", "punishments.yml",
+                    "levels.yml", "homes.yml", "ranks.yml", "logs/activity.log")) {
+                Path file = data.resolve(name);
+                if (Files.notExists(file)) Files.createFile(file);
+            }
+        } catch (IOException ex) {
+            plugin.getLogger().severe("Could not initialize AdvancedItems data files: " + ex.getMessage());
+        }
     }
 
     private void migrateOldSetting() {
@@ -77,7 +96,6 @@ public final class MotdGuard implements Listener, CommandExecutor {
 
     private void saveLine(int number, String value, String actor) {
         plugin.getConfig().set(number == 1 ? "motd.line1" : "motd.line2", value);
-        plugin.getConfig().set("motd.protected", line(number == 1 ? 2 : 1));
         plugin.getConfig().set("motd.protected", number == 1 ? value + "\\n" + line(2) : line(1) + "\\n" + value);
         plugin.saveConfig();
         plugin.logs().record("MOTD", actor, "Updated MOTD line " + number + ": " + value);
