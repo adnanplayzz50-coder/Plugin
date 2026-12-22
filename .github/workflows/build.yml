@@ -29,13 +29,10 @@ jobs:
             exit 1
           fi
 
-          # The dependency uses ${paper.version}; patch the property value.
-          # Keep the target strictly on Minecraft/Paper 26.4.
           python3 - "$POM" <<'PY'
           import re
           import sys
           from pathlib import Path
-
           path = Path(sys.argv[1])
           pom = path.read_text()
           pattern = re.compile(r'(<[A-Za-z0-9_.-]+>)(26[.]4(?:[.]1)?[.]build[.][^<]+)(</[A-Za-z0-9_.-]+>)')
@@ -44,10 +41,6 @@ jobs:
           pom, count = pattern.subn(replace_version, pom)
           if count == 0:
               print("::error::Could not find the Paper build-version property in pom.xml.")
-              print("Paper-related version lines:")
-              for line in pom.splitlines():
-                  if "paper" in line.lower() or "26.4" in line:
-                      print(line)
               sys.exit(1)
           path.write_text(pom)
           print(f"Patched {count} Paper version property value(s) for 26.4.")
@@ -55,10 +48,17 @@ jobs:
 
           echo "Paper API dependency and version property:"
           grep -n -A3 -B3 -E 'paper-api|paper.version' "$POM"
-
           BUILD_DIR="$(dirname "$POM")"
           echo "BUILD_DIR=$BUILD_DIR" >> "$GITHUB_ENV"
           echo "Found Maven project: $POM"
+
+      - name: Upload extracted source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: AdvancedSMP-source-snapshot
+          path: extracted/
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Set up Java 25
         uses: actions/setup-java@v5
