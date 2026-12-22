@@ -6,6 +6,7 @@ on:
     paths:
       - "AdvancedSMP_1.5.0_MOTD_Logs.zip"
       - ".github/workflows/build.yml"
+      - "patches/AdvancedSMP/MotdGuard.java"
 
 jobs:
   build:
@@ -39,11 +40,11 @@ jobs:
           def replace_version(match):
               return match.group(1) + "[26.4.build,)" + match.group(3)
           pom, count = pattern.subn(replace_version, pom)
-          if count == 0:
-              print("::error::Could not find the Paper build-version property in pom.xml.")
+          if count == 0 and "[26.4.build,)" not in pom:
+              print("::error::Could not find a Paper 26.4 version property in pom.xml.")
               sys.exit(1)
           path.write_text(pom)
-          print(f"Patched {count} Paper version property value(s) for 26.4.")
+          print(f"Paper 26.4 version property ready (rewrote {count} value(s)).")
           PY
 
           echo "Paper API dependency and version property:"
@@ -51,6 +52,24 @@ jobs:
           BUILD_DIR="$(dirname "$POM")"
           echo "BUILD_DIR=$BUILD_DIR" >> "$GITHUB_ENV"
           echo "Found Maven project: $POM"
+
+          PROJECT_DIR="$BUILD_DIR"
+          cp patches/AdvancedSMP/MotdGuard.java "$PROJECT_DIR/src/main/java/dev/example/advanceditems/MotdGuard.java"
+          python3 - "$PROJECT_DIR/pom.xml" "$PROJECT_DIR/src/main/resources/plugin.yml" "$PROJECT_DIR/src/main/resources/config.yml" <<'PY'
+          import sys
+          from pathlib import Path
+          pom_path, plugin_path, config_path = map(Path, sys.argv[1:])
+          pom = pom_path.read_text().replace("<version>1.5.0</version>", "<version>1.6.0</version>", 1)
+          pom_path.write_text(pom)
+          plugin = plugin_path.read_text().replace("version: 1.5.0", "version: 1.6.0", 1)
+          plugin_path.write_text(plugin)
+          config = config_path.read_text().replace(
+              "# Server-list MOTD protected by /motd. Use legacy color codes such as &6.",
+              "# Server-list MOTD supports &6, §6, &x&3&d&a&5&f&f, §x§3§d§a§5§f§f, and &#3da5ff."
+          )
+          config_path.write_text(config)
+          PY
+          echo "Patched MOTD colour handling and set plugin version to 1.6.0."
 
       - name: Upload extracted source snapshot
         uses: actions/upload-artifact@v4
@@ -77,7 +96,7 @@ jobs:
       - name: Upload compiled plugin JAR
         uses: actions/upload-artifact@v4
         with:
-          name: AdvancedSMP-compiled-plugin
+          name: AdvancedSMP-1.6.0-plugin
           path: extracted/**/target/*.jar
           if-no-files-found: error
           retention-days: 14
