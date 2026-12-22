@@ -38,7 +38,7 @@ jobs:
 
           path = Path(sys.argv[1])
           pom = path.read_text()
-          pattern = re.compile(r'(<([A-Za-z0-9_.-]+)>)(26[.]4(?:[.]1)?[.]build[.][^<]+)(</\\2>)')
+          pattern = re.compile(r'(<[A-Za-z0-9_.-]+>)(26[.]4(?:[.]1)?[.]build[.][^<]+)(</[A-Za-z0-9_.-]+>)')
           def replace_version(match):
               return match.group(1) + "[26.4.build,)" + match.group(4)
           pom, count = pattern.subn(replace_version, pom)
