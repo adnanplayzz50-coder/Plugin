@@ -25,9 +25,16 @@ jobs:
 
           POM="$(find extracted -name pom.xml -type f -print -quit)"
           if [ -z "$POM" ]; then
-            echo "::error::No pom.xml found in the uploaded ZIP. The archive may use Gradle or have a different project layout."
+            echo "::error::No pom.xml found in the uploaded ZIP."
             exit 1
           fi
+
+          # Maven uses a version range for Paper's latest 26.4.1 API build.
+          # The + suffix is Gradle syntax and cannot be resolved by Maven.
+          sed -i 's#<version>26\.4\.1\.build\.\+</version>#<version>[26.4.1.build,)</version>#' "$POM"
+
+          echo "Paper API dependency after Maven compatibility patch:"
+          grep -A3 -B2 'paper-api' "$POM"
 
           BUILD_DIR="$(dirname "$POM")"
           echo "BUILD_DIR=$BUILD_DIR" >> "$GITHUB_ENV"
@@ -45,7 +52,7 @@ jobs:
           mvn -version
 
       - name: Compile with Maven
-        run: mvn -B -f "$BUILD_DIR/pom.xml" clean package
+        run: mvn -B -U -f "$BUILD_DIR/pom.xml" clean package
 
       - name: Upload compiled plugin JAR
         uses: actions/upload-artifact@v4
