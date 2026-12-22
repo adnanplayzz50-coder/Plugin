@@ -189,6 +189,11 @@ public final class MotdGuard implements Listener, CommandExecutor {
         inv.setItem(0, item(Material.PAPER, current.isEmpty() ? " " : current,
                 "Type your new line in the rename field."));
         player.openInventory(inv);
+        // Explicitly initialise the anvil rename field; the input item's display name
+        // alone does not reliably populate it on every Paper client/version.
+        if (player.getOpenInventory() instanceof AnvilView view) {
+            view.setRenameText(current);
+        }
     }
 
     @EventHandler
