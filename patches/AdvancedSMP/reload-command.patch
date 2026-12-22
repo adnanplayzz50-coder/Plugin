@@ -1,0 +1,3 @@
+AdvancedItems 1.6.0 config reload patch is applied by .github/workflows/build.yml.
+Command: /advitems reload (alias: /advitems reloadconfig).
+Reloads config.yml and restarts/reconfigures the resource-pack host, then re-sends the pack to online players when ready.
