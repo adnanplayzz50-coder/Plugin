@@ -40,7 +40,7 @@ jobs:
           pom = path.read_text()
           pattern = re.compile(r'(<[A-Za-z0-9_.-]+>)(26[.]4(?:[.]1)?[.]build[.][^<]+)(</[A-Za-z0-9_.-]+>)')
           def replace_version(match):
-              return match.group(1) + "[26.4.build,)" + match.group(4)
+              return match.group(1) + "[26.4.build,)" + match.group(3)
           pom, count = pattern.subn(replace_version, pom)
           if count == 0:
               print("::error::Could not find the Paper build-version property in pom.xml.")
