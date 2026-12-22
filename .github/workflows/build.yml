@@ -29,15 +29,30 @@ jobs:
             exit 1
           fi
 
-          # Keep the target Minecraft/Paper API line at 26.4 (not 26.4.1).
-          # Maven cannot resolve Gradle's '+' dynamic-version suffix.
-          sed -i 's#<version>26\.4\.build\.\+</version>#<version>[26.4.build,)</version>#; s#<version>26\.4\.1\.build\.\+</version>#<version>[26.4.build,)</version>#' "$POM"
+          # The dependency uses ${paper.version}; patch the property value,
+          # not the dependency's <version>${paper.version}</version> reference.
+          # Keep the target strictly on Minecraft/Paper 26.4.
+          python3 - "$POM" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
 
-          echo "Paper API dependency after Maven compatibility patch:"
-          grep -A3 -B2 'paper-api' "$POM"
+          path = Path(sys.argv[1])
+          pom = path.read_text()
+          pattern = re.compile(r'(<([A-Za-z0-9_.-]+)>)(26\\.4(?:\\.1)?\\.build\\.[^<]+)(</\\2>)')
+          pom, count = pattern.subn(r'\\g<1>[26.4.build,)\\g<4>', pom)
+          if count == 0:
+              print("::error::Could not find a Paper 26.4 build-version property to patch.")
+              sys.exit(1)
+          path.write_text(pom)
+          print(f"Patched {count} Paper version property value(s) for 26.4.")
+          PY
 
-          if grep -q '26\.4\.1' "$POM"; then
-            echo "::error::Unexpected 26.4.1 dependency remains in pom.xml"
+          echo "Paper API dependency and version property:"
+          grep -n -A3 -B3 -E 'paper-api|paper.version' "$POM"
+
+          if grep -Eq '<[A-Za-z0-9_.-]+>26\\.4\\.1\\.build\\.' "$POM"; then
+            echo "::error::A 26.4.1 Paper build version remains in pom.xml"
             exit 1
           fi
 
