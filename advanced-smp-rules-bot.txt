@@ -1,4 +1,5 @@
 // Advanced SMP Rules Discord webhook poster
+// Colors: Discord Rules = gold; Minecraft Server Rules = Advanced SMP blue.
 // Node.js 18+ (built-in fetch). Set DISCORD_WEBHOOK_URL as a GitHub Actions secret.
 // Never hard-code the webhook URL in this file.
 
