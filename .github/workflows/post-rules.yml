@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - '.github/workflows/post-rules.yml'
+      - 'advanced-smp-rules-bot.txt'
 
 permissions:
   contents: read
