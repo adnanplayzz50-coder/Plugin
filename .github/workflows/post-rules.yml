@@ -2,6 +2,9 @@ name: Post Advanced SMP Rules
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/post-rules.yml'
 
 permissions:
   contents: read
