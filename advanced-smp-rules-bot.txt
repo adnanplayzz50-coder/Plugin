@@ -1,0 +1,133 @@
+// Advanced SMP Rules Discord webhook poster
+// Node.js 18+ (built-in fetch). Set DISCORD_WEBHOOK_URL as a GitHub Actions secret.
+// Never hard-code the webhook URL in this file.
+
+const WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
+const BOT_NAME = "Advanced SMP Rules";
+const AVATAR_URL = ""; // Optional direct image URL.
+
+const EMBEDS = [
+  {
+    title: "📜 Discord Rules",
+    color: 0x5865f2,
+    description: [
+      "• No Racism",
+      "• No posting NSFW/18+",
+      "• Respect to staff, or else you'll get a timeout.",
+      "• No Advertising",
+      "• Follow Discord ToS",
+      "• No loophole.",
+      "• Have common sense.",
+      "• Please follow all Discord rules.",
+    ].join("\n"),
+  },
+  {
+    title: "⛏️ Minecraft Server Rules",
+    color: 0x57f287,
+    fields: [
+      { name: "Chat & Community", value: [
+        "• No Racial Slurs or Racism and Bypassing the ChatFilter",
+        "• No NSFW or 18+ Content", "• No Advertising", "• No Nazi Symbols",
+        "• No Spam Pinging Staff or Owners", "• Respect Staff Members",
+      ].join("\n") },
+      { name: "Combat & PvP", value: [
+        "• No Combat Logging (you may log out after 1 minute out of combat)",
+        "• No Kill Farming", "• No Crystal PvP",
+        "• No Respawn Anchors (Nether travel is allowed)",
+        "• No Crossbows with Fireworks", "• No Bed Bombing",
+        "• No End Trapping", "• No PvP Macros or Unfair Autoclickers",
+        "• No Endechesting in combat",
+      ].join("\n") },
+      { name: "Mods, Clients & Exploits", value: [
+        "• No Cheating or Modified Clients", "• No X-Ray", "• No Freecam",
+        "• Replay Mod may not be used as Freecam", "• No Alts or Bots",
+        "• No VPNs", "• No Exploits, Glitches, or Bug Abuse", "• No Duping",
+      ].join("\n") },
+      { name: "World & Gameplay", value: [
+        "• No Lag Machines or dupes/exploits", "• No Stasis Chambers",
+        "• No Lava Casting Around Spawn",
+      ].join("\n") },
+      { name: "Explosions & Traps", value:
+        ["• TNT PvPing is not allowed", "• Cart traps are allowed"].join("\n") },
+      { name: "Staff & Server Integrity", value: [
+        "• No DDoSing or Attacking the Server",
+        "• Reports older than 1–3 days are not eligible for refunds",
+      ].join("\n") },
+      { name: "Miscellaneous", value: [
+        "• Scamming and Betrayal are allowed",
+        "• Extreme Manipulation or Emotional Blackmail is punishable",
+      ].join("\n") },
+      { name: "❌ IMPORTANT ❌", value: [
+        "• Use common sense.", "• No loopholes or rule bending.",
+        "• If something gives an unfair advantage, it is likely not allowed.",
+        "• Staff may intervene in situations not explicitly covered by the rules.",
+      ].join("\n") },
+      { name: "❌ PUNISHMENTS ❌", value: [
+        "1st Offense → Warning", "2nd Offense → 12 Hour Ban",
+        "3rd Offense → 1 Day Ban", "4th Offense → 3 Day Ban",
+        "5th Offense → 7 Day Ban", "Repeated Severe Offenses → Permanent Ban",
+        "Use common sense. Staff decisions are final.",
+      ].join("\n") },
+    ],
+  },
+  {
+    title: "🚫 Banned Mods",
+    color: 0xed4245,
+    fields: [
+      { name: "Prohibited Mods", value: [
+        "• MAA (Mace Attack Assistance)", "• No Input Lag Tick Rate",
+        "• Accurate Block Placements", "• Smart Block Placements",
+        "• Lucid's Shield Optimizer", "• Movement in GUI (InvMove)",
+        "• No Delay Optimizer", "• UI Utils", "• Freecam", "• Wurst Client",
+        "• Any Autism Inc. Mods", "• Health Indicator Mod", "• Minimap Mod",
+        "• Auto Lectern Mod",
+        "• Any other mods that alter vanilla behavior or provide an unfair advantage.",
+      ].join("\n") },
+      { name: "⚠️ Enforcement", value: [
+        "These mods are prohibited. Failure to remove them may result in automatic anticheat detections and staff screenshares.",
+        "Replay Mod is not allowed if it is being used as a form of Freecam.",
+      ].join("\n") },
+    ],
+  },
+];
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function post(embed) {
+  const payload = { username: BOT_NAME, embeds: [embed] };
+  if (AVATAR_URL) payload.avatar_url = AVATAR_URL;
+
+  while (true) {
+    const response = await fetch(WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (response.status === 429) {
+      const body = await response.json().catch(() => ({}));
+      await sleep((Number(body.retry_after) || 1) * 1000 + 500);
+      continue;
+    }
+    if (!response.ok) {
+      throw new Error(`Discord returned ${response.status}: ${await response.text()}`);
+    }
+    return;
+  }
+}
+
+async function main() {
+  if (!WEBHOOK_URL) {
+    throw new Error("Missing DISCORD_WEBHOOK_URL environment variable.");
+  }
+  for (const embed of EMBEDS) {
+    await post(embed);
+    await sleep(1000);
+  }
+  console.log("Rules posted.");
+}
+
+main().catch((error) => {
+  console.error(error.message);
+  process.exit(1);
+});
