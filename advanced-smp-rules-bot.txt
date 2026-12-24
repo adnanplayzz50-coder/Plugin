@@ -9,7 +9,7 @@ const AVATAR_URL = ""; // Optional direct image URL.
 const EMBEDS = [
   {
     title: "📜 Discord Rules",
-    color: 0x5865f2,
+    color: 0xffaa00, // Advanced SMP gold
     description: [
       "• No Racism",
       "• No posting NSFW/18+",
@@ -23,7 +23,7 @@ const EMBEDS = [
   },
   {
     title: "⛏️ Minecraft Server Rules",
-    color: 0x57f287,
+    color: 0x3da5ff, // Advanced SMP blue
     fields: [
       { name: "Chat & Community", value: [
         "• No Racial Slurs or Racism and Bypassing the ChatFilter",
