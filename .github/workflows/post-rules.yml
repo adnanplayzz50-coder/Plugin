@@ -1,0 +1,24 @@
+name: Post Advanced SMP Rules
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  post-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate rule bot JavaScript
+        run: node --check < advanced-smp-rules-bot.txt
+      - name: Post rules to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: node --input-type=commonjs < advanced-smp-rules-bot.txt
